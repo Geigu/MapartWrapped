@@ -267,7 +267,7 @@
       boundaryNote.hidden = true; boundaryNote.textContent = '';
       sourceDetail.hidden = true; sourceDetail.textContent = '';
       attribution.hidden = true;
-      root.dataset.cityId = city.id; delete root.dataset.citySnapshot;
+      root.dataset.cityId = city.id;
       select.value = city.id; heading.textContent = `${city.name}, ${city.country}`;
       view.setAttribute('aria-label', `Interactive globe showing ${city.name}, ${city.country}`);
       result.textContent = 'Loading…'; detail.textContent = ''; loadBoundary();
@@ -287,7 +287,7 @@
       if (!window.maplibregl) { error('Globe unavailable. MapLibre could not be loaded. Check your connection and retry.'); return; }
       map?.remove(); map = null; status.textContent = 'Loading globe…'; retry.hidden = true;
       try {
-        map = new window.maplibregl.Map({container: view, center: [10, 30], zoom: 1.2, attributionControl: {compact: true}, canvasContextAttributes: {preserveDrawingBuffer: true}, style: 'https://tiles.openfreemap.org/styles/dark'});
+        map = new window.maplibregl.Map({container: view, center: [10, 30], zoom: 1.2, attributionControl: {compact: true}, style: 'https://tiles.openfreemap.org/styles/dark'});
         map.on('load', () => { if (destroyed) return; map.setProjection({type: 'globe'}); if (boundary) { status.textContent = ''; retry.hidden = true; } installLayers(); });
         map.on('idle', installLayers);
         map.on('error', () => { if (!destroyed) error('Map tiles could not be loaded. Check your connection and retry.'); });
@@ -320,29 +320,13 @@
     }, options);
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel']) root.addEventListener(type, event => event.stopPropagation(), options);
     const instance = {
-      show() { if (destroyed) return; delete root.dataset.citySnapshot; if (!shown) enterFullscreen(); shown = true; if (!map) initMap(); else { map.resize(); installLayers(); } },
+      show() { if (destroyed) return; if (!shown) enterFullscreen(); shown = true; if (!map) initMap(); else { map.resize(); installLayers(); } },
       finish() {
         shown = false; exitExpanded();
         if (document.fullscreenElement === root) document.exitFullscreen?.();
         finished = true; renderFinal();
-        if (map) { try { root.dataset.citySnapshot = map.getCanvas().toDataURL('image/png'); } catch (err) { delete root.dataset.citySnapshot; error('Map snapshot unavailable. Check the map connection and retry.'); } }
       },
-      async prepareShare() {
-        if (!map || !boundary || status.textContent) throw new Error('Open the city story and wait for the map to load before exporting.');
-        const current = generation;
-        finished = true;
-        renderFinal();
-        map.jumpTo({center, zoom: cameraZoom(), pitch: 0, bearing: 0});
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { map?.off('idle', ready); reject(new Error('Map preview timed out. Try again.')); }, 12000);
-          function ready() { clearTimeout(timer); resolve(); }
-          map.once('idle', ready);
-          map.triggerRepaint();
-        });
-        if (destroyed || current !== generation) throw new Error('The selected city changed. Please try again.');
-        root.dataset.citySnapshot = map.getCanvas().toDataURL('image/png');
-      },
-      destroy() { destroyed = true; generation++; cancelAnimationFrame(frame); clearTimeout(hintTimer); map?.stop(); abort.abort(); if (document.fullscreenElement === root) document.exitFullscreen?.(); exitExpanded(); map?.remove(); map = null; delete root.dataset.citySnapshot; root.replaceChildren(); root.classList.remove('mapartist-city'); if (instances.get(root) === instance) instances.delete(root); }
+      destroy() { destroyed = true; generation++; cancelAnimationFrame(frame); clearTimeout(hintTimer); map?.stop(); abort.abort(); if (document.fullscreenElement === root) document.exitFullscreen?.(); exitExpanded(); map?.remove(); map = null; root.replaceChildren(); root.classList.remove('mapartist-city'); if (instances.get(root) === instance) instances.delete(root); }
     };
     instances.set(root, instance); loadCapitals(); return instance;
   }
