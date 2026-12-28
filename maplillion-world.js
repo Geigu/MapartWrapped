@@ -15,7 +15,19 @@
     worldElement.className = 'ml-world';
     const canvas = document.createElement('canvas');
     canvas.className = 'ml-world-canvas';
-    canvas.setAttribute('aria-label', 'TNT excavation. Drag to pan, scroll to zoom, double-click to reset the camera.');
+    canvas.setAttribute('aria-label', 'TNT excavation. Drag to pan, use the zoom buttons or scroll to zoom, and double-click to reset the camera.');
+    const controls = document.createElement('div');
+    controls.className = 'ml-world-controls';
+    for (const [label, text, factor] of [['Zoom in', '+', 1.25], ['Zoom out', '−', 1 / 1.25]]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', () => {
+        if (engine) engine.renderer.setZoomAt(factor, canvas.clientWidth / 2, canvas.clientHeight / 2);
+      });
+      controls.appendChild(button);
+    }
     const loading = document.createElement('p');
     loading.className = 'ml-world-loading';
     loading.textContent = 'Loading world…';
@@ -30,7 +42,7 @@
       spark.style.setProperty('--size', `${2 + i % 3}px`);
       trail.appendChild(spark);
     }
-    worldElement.append(canvas, loading, trail);
+    worldElement.append(canvas, loading, trail, controls);
     root.appendChild(worldElement);
 
     const reduced = global.matchMedia('(prefers-reduced-motion: reduce)');

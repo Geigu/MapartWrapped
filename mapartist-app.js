@@ -19,6 +19,24 @@
     const max = values[0][1];
     return `<div class="chart-grid">${values.slice(0, 8).map(([label, n]) => `<div class="chart-row" data-value="${n}"><span>${esc(label)}</span><strong>${number(n)}</strong><i class="chart-track" aria-hidden="true"><i class="chart-fill" style="width:${max ? n / max * 100 : 0}%"></i></i></div>`).join('')}</div>${values.length > 8 ? `<p class="chart-note">Showing 8 of ${number(values.length)}.</p>` : ''}`;
   }
+  function formatPictures(works) {
+    const formats = new Map();
+    for (const {width, height} of works) {
+      if (!width || !height) continue;
+      const label = `${width} × ${height}`;
+      const item = formats.get(label) || {width, height, count: 0};
+      item.count++;
+      formats.set(label, item);
+    }
+    const values = [...formats.values()].sort((a, b) => b.count - a.count || `${a.width} × ${a.height}`.localeCompare(`${b.width} × ${b.height}`));
+    if (!values.length) return '<p class="empty">No usable dimensions available.</p>';
+    const pictures = values.slice(0, 3).map(({width, height, count: amount}) => {
+      const max = Math.max(width, height), area = BigInt(width) * BigInt(height), grid = width <= 24 && height <= 24;
+      return `<div class="format-picture"><div class="format-picture-frame" aria-hidden="true"><div class="format-picture-shape${grid ? ' is-grid' : ''}" style="width:${width / max * 100}%;height:${height / max * 100}%;${grid ? `--grid-x:${100 / width}%;--grid-y:${100 / height}%` : ''}"></div></div><div><strong>${number(width)} × ${number(height)}</strong><span>${number(amount)} ${amount === 1 ? 'MapArt' : 'MapArts'} · ${number(area)} ${area === 1n ? 'Map ID' : 'Map IDs'} per MapArt</span>${grid ? '' : '<span>Grid omitted for large formats</span>'}</div></div>`;
+    }).join('');
+    const others = values.slice(3, 8).map(({width, height, count: amount}) => `<div><strong>${number(width)} × ${number(height)}</strong><span>${number(amount)} ${amount === 1 ? 'MapArt' : 'MapArts'}</span></div>`).join('');
+    return `<div class="format-pictures" tabindex="0" aria-label="Most common formats">${pictures}${others ? `<div class="format-others">${others}</div>` : ''}</div>${values.length > 8 ? `<p class="chart-note">Showing 8 of ${number(values.length)}.</p>` : ''}`;
+  }
   function donut(values, center, caption) {
     const total = values.reduce((sum, item) => sum + item[1], 0);
     if (!total) return '<p class="empty">No data available.</p>';
@@ -77,13 +95,16 @@
     const result = window.MapartistInsights.biggestDrops(joined ? (community ? joined.posts.filter(post => post.works.length) : joined.posts) : []);
     const content = result.drops.length ? result.drops.map(({post, area}) => {
       const link = /^\d+$/.test(post.guild_id) && /^\d+$/.test(post.channel_id) && /^\d+$/.test(post.id) ? `<a href="https://discord.com/channels/${post.guild_id}/${post.channel_id}/${post.id}" target="_blank" rel="noopener noreferrer">View post on Discord</a>` : '';
-      return `<section class="drop-result"><p class="insight-number">${number(area)}</p><p class="hero-caption">${area === 1 || area === 1n ? 'MapArt ID' : 'MapArt IDs'}</p><p>${esc(new Date(post.sent_at).toISOString().slice(0, 10))}</p>${link}<div class="drop-artworks">${post.works.map(work => `<figure>${picture(work)}<figcaption>${esc(work.name)} · ${number(work.width)} × ${number(work.height)}</figcaption></figure>`).join('')}</div></section>`;
+      return `<section class="drop-result"><div class="drop-summary"><p class="insight-number">${number(area)}</p><p class="hero-caption">total ${area === 1 || area === 1n ? 'Map ID' : 'Map IDs'} in this post</p><p>${esc(new Date(post.sent_at).toISOString().slice(0, 10))}</p>${link}</div><div class="drop-artworks" role="list" tabindex="0" aria-label="Artwork sizes adding up to the post total">${post.works.map((work, i) => {
+        const size = BigInt(work.width) * BigInt(work.height);
+        return `<div class="drop-addend" role="listitem">${i ? '<span class="drop-plus" aria-hidden="true">+</span>' : ''}<figure>${picture(work)}<figcaption><strong>${esc(work.name)}</strong><span>${number(work.width)} × ${number(work.height)} = ${number(size)} ${size === 1n ? 'Map ID' : 'Map IDs'}</span></figcaption></figure></div>`;
+      }).join('')}</div></section>`;
     }).join('') : `<p class="empty">${!joined ? 'Discord post data is unavailable.' : joined.posts.length ? 'No linked post has complete size data.' : community ? 'No posts could be linked to the archive.' : 'No posts could be linked to this artist.'}</p>`;
     return slide('The big drop', community ? 'The largest linked post by combined map area. Ties are shown together.' : 'Your largest post by combined map area. Ties are shown together.', `${content}${result.excluded ? `<p class="hint">${number(result.excluded)} linked ${result.excluded === 1 ? 'post was' : 'posts were'} excluded because size data is incomplete.</p>` : ''}`);
   }
   function rankingSlide(name) {
     const ranks = window.MapartistInsights.rankArtists(rows, joined ? snapshot : null, name);
-    const metrics = [['Archive entries', ranks.entries, 'entry', 'entries'], ["Biggest Map total ID's", ranks.area, 'MapArt ID', 'MapArt IDs'], ['Longest posting streak', ranks.streak, 'day', 'days'], ['Reactions received', ranks.reactions, 'reaction', 'reactions']];
+    const metrics = [['Archive entries', ranks.entries, 'entry', 'entries'], ['Total Map IDs', ranks.area, 'Map ID', 'Map IDs'], ['Longest posting streak', ranks.streak, 'day', 'days'], ['Reactions received', ranks.reactions, 'reaction', 'reactions']];
     return slide('Your archive ranks', 'Compared with other artists in the archive. Ties share a rank.', `<div class="rank-grid">${metrics.map(([label, value, singular, plural]) => `<div class="rank-item"><span>${esc(label)}</span><strong>${value ? `#${number(value.rank)}` : '—'}</strong><p>${value ? `${number(value.value)} ${esc(value.value === 1 || value.value === 1n ? singular : plural)}` : 'Not available'}</p></div>`).join('')}</div>`);
   }
   function hiddenGemSlide() {
@@ -119,16 +140,19 @@
     const postsTitle = community ? 'Community posts' : 'Your posts';
     if (!joined) return slide(postsTitle, 'Discord post data is unavailable.', '<p class="empty">The snapshot could not be loaded. Post and reaction statistics are unavailable.</p>');
     const maxMonth = Math.max(0, ...joined.monthly.map(item => item[1]));
-    const monthlyChart = `<div class="monthly-chart"><h3 class="monthly-chart-title">Posts by month · ${esc(snapshot.year)}</h3><div class="monthly-bars">${joined.monthly.map(([name, value]) => `<div class="monthly-item"${maxMonth > 0 && value === maxMonth ? ' data-peak="true"' : ''}><span class="monthly-value">${number(value)}</span><div class="monthly-track" aria-hidden="true"><div class="monthly-fill" style="height:${maxMonth ? value / maxMonth * 100 : 0}%"></div></div><span class="monthly-label">${esc(name)}</span></div>`).join('')}</div></div>`;
+    const peakMonths = joined.monthly.filter(([, value]) => maxMonth > 0 && value === maxMonth).map(([name]) => esc(name));
+    const monthlyChart = `<div class="monthly-chart"><h3 class="monthly-chart-title">Posts by month · ${esc(snapshot.year)}</h3>${maxMonth ? `<p class="monthly-peak">${peakMonths.join(', ')}: ${number(maxMonth)} ${maxMonth === 1 ? 'post' : 'posts'}${peakMonths.length > 1 ? ' each' : ''}</p>` : '<p class="monthly-peak">No posts recorded this year.</p>'}<div class="monthly-bars">${joined.monthly.map(([name, value]) => `<div class="monthly-item"${maxMonth > 0 && value === maxMonth ? ' data-peak="true"' : ''}><span class="monthly-value">${number(value)}</span><div class="monthly-track" aria-hidden="true"><div class="monthly-fill" style="height:${maxMonth ? value / maxMonth * 100 : 0}%"></div></div><span class="monthly-label">${esc(name)}</span></div>`).join('')}</div></div>`;
     let result = slide(postsTitle, community ? 'Posts in the MapArt Archive channel.' : 'Posts linked to your archive entries.', `<p class="hero-number">${count(joined.posts.length)}</p><p class="hero-caption">archive posts</p>${joined.posts.length ? '' : `<p class="empty">${community ? 'No posts were recorded in the archive.' : 'No posts could be linked to this artist.'}</p>`}${monthlyChart}${joined.matchedWorks < joined.totalWorks ? `<p class="hint">${number(joined.totalWorks - joined.matchedWorks)} archive entries could not be linked to a post.</p>` : ''}`);
     if (!joined.posts.length) return result + slide('Reactions received', 'From linked archive posts.', '<p class="empty">No linked posts are available for reaction statistics.</p>');
     const posts = [...joined.posts].sort((a, b) => Date.parse(a.sent_at) - Date.parse(b.sent_at) || a.id.localeCompare(b.id));
     const first = posts[0], last = posts[posts.length - 1];
     result += slide('First and last', community ? '' : 'Your first and last linked posts.', postMoment(first, community ? 'First archive post' : 'First map posted') + postMoment(last, community ? 'Last archive post' : 'Last map posted'), 'story-moments');
-    const most = joined.emojis.length ? joined.emojis.filter(item => item.count === joined.emojis[0].count) : [];
+    const cutoff = joined.emojis[Math.min(3, joined.emojis.length) - 1]?.count;
+    const most = joined.emojis.filter(item => item.count > 0 && item.count >= cutoff);
+    const emojiRanking = most.length ? `<div class="emoji-ranking" role="list" tabindex="0" aria-label="Most-used emojis, including ties for third">${most.map(emoji => `<div class="emoji-rank" role="listitem"><span class="emoji-rank-icon">${emojiIcon(emoji)}</span><span class="emoji-rank-track" aria-hidden="true"><span style="width:${emoji.count / most[0].count * 100}%"></span></span><strong>${number(emoji.count)}</strong></div>`).join('')}</div>` : '<p class="empty">No reactions recorded.</p>';
     const highest = joined.topPosts.length ? joined.topPosts[0].totalReactions : 0;
     const topPosts = joined.topPosts.filter(post => post.totalReactions === highest);
-    result += slide('Reactions received', 'Reaction counts as recorded during archive scans. Ties are shown together.', `<p class="hero-number">${count(joined.totalReactions)}</p><p class="hero-caption">reactions received</p>${topPosts.length ? topPosts.map(post => postMoment(post, `Most-reacted post · ${number(post.totalReactions)} reactions`)).join('') : '<p class="empty">No reactions recorded.</p>'}<div class="stat-line"><span>Most-used emojis</span><strong>${emojisList(most)}</strong></div><div class="stat-line"><span>Rarest emojis</span><strong>${emojisList(joined.rarest)}</strong></div>`);
+    result += slide('Reactions received', 'Reaction counts as recorded during archive scans. Ties are shown together.', `<p class="hero-number">${count(joined.totalReactions)}</p><p class="hero-caption">reactions received</p><div class="reaction-layout"><div class="reaction-highlights" tabindex="0" aria-label="Most-reacted posts">${topPosts.length ? topPosts.map(post => postMoment(post, `Most-reacted post · ${number(post.totalReactions)} ${post.totalReactions === 1 ? 'reaction' : 'reactions'}`)).join('') : '<p class="empty">No reactions recorded.</p>'}</div><div class="reaction-emojis"><h3>Most-used emojis</h3>${emojiRanking}<div class="stat-line reaction-rarest"><span>Rarest emojis</span><strong>${emojisList(joined.rarest)}</strong></div></div></div>`, 'story-reactions');
     return result;
   }
   function podium(partners, community) {
@@ -229,7 +253,7 @@
     current = data.summarize(rows, name);
     try { joined = snapshot ? data.joinArchive(rows, snapshot, name) : null; } catch { joined = null; }
     const leaders = community ? window.MapartistInsights.communityLeaders(rows, joined ? snapshot : null) : null;
-    const n = current.works.length, collaborative = n - current.solo;
+    const n = current.works.length, unknown = current.works.filter(work => !work.artists.length).length, collaborative = n - current.solo - unknown;
     const technique = new Map();
     current.works.forEach(work => {
       const type = String(work.type).toUpperCase(), palette = String(work.palette).toUpperCase();
@@ -246,9 +270,9 @@
     html += slide('Total blocks placed', community ? 'An estimate based on the community’s map dimensions.' : 'An estimate based on your map dimensions.', `<p class="insight-number blocks-number">${blocks === null ? 'Unavailable' : count(blocks)}</p><p class="hero-caption">estimated blocks</p><p class="blocks-note">1 map = 128 × 128 = 16,384 blocks.${current.sized.length < n ? ` ${number(n - current.sized.length)} entries without usable sizes are excluded.` : ''}</p>`);
     html += slide(community ? 'The community, city-sized' : 'Your maps, city-sized', 'Compare the estimated map area with a capital city.', '<div id="city-comparison"></div>');
     html += community ? communityLeaderboard('Longest posting streak', 'Consecutive days with linked archive posts. Ties share a rank.', leaders.streaks, 'day') : hiddenGemSlide();
-    html += slide(community ? 'Community formats' : 'Your formats', 'Sizes and orientations by archive entry.', `<div class="chart-layout"><div class="chart-formats"><h3>Formats</h3>${bars(current.formats)}</div><div class="chart-shapes"><h3>Orientation</h3>${donut(current.shapes, number(current.sized.length), 'maps')}</div></div>`);
+    html += slide(community ? 'Community formats' : 'Your formats', 'Sizes and orientations by archive entry.', `<div class="chart-layout"><div class="chart-formats"><h3>Formats</h3>${formatPictures(current.sized)}</div><div class="chart-shapes"><h3>Orientation</h3>${donut(current.shapes, number(current.sized.length), 'maps')}</div></div>`);
     html += slide(community ? 'Best MapArt duos' : 'Best MapArt buddy', community ? 'The pairs with the most shared entries. Equal counts share a rank.' : 'Your most frequent collaborators. Equal counts share a rank.', podium(current.partners, community));
-    html += slide('Solo or together?', 'Each entry is counted once, regardless of team size.', `<div class="collab-layout">${donut([['Solo entries', current.solo], ['Collaborative entries', collaborative]], n ? `${number(collaborative / n * 100)}%` : '0%', 'collaboration rate')}<div class="collab-metrics">${stat(community ? 'Collaboration pairs' : 'Different collaborators', number(current.partners.length))}${stat('Largest team', n ? `${number(current.largestTeam)} ${current.largestTeam === 1 ? 'artist' : 'artists'}` : 'Not available')}</div></div>`);
+    html += slide('Solo or together?', 'Each entry is counted once, regardless of team size.', `<div class="collab-layout"><div class="collab-breakdown"><div class="collab-bar" aria-hidden="true"><span class="collab-solo" style="width:${n ? current.solo / n * 100 : 0}%"></span><span class="collab-together" style="width:${n ? collaborative / n * 100 : 0}%"></span>${unknown ? `<span class="collab-unknown" style="width:${unknown / n * 100}%"></span>` : ''}</div><div class="collab-labels"><span><i class="collab-key collab-solo"></i><strong>${number(current.solo)}</strong> solo ${current.solo === 1 ? 'entry' : 'entries'}</span><span><i class="collab-key collab-together"></i><strong>${number(collaborative)}</strong> collaborative ${collaborative === 1 ? 'entry' : 'entries'}</span>${unknown ? `<span><i class="collab-key collab-unknown"></i><strong>${number(unknown)}</strong> unknown ${unknown === 1 ? 'entry' : 'entries'} (no artist listed)</span>` : ''}<span><strong>${number(n)}</strong> total ${n === 1 ? 'entry' : 'entries'}</span></div></div><div class="collab-metrics">${stat(community ? 'Collaboration pairs' : 'Different collaborators', number(current.partners.length))}${stat('Largest team', current.largestTeam ? `${number(current.largestTeam)} ${current.largestTeam === 1 ? 'artist' : 'artists'}` : 'Not available')}</div></div>`);
     const paletteLabels = {CARPETONLY: 'Carpet', FULLCOLOUR: 'Full colour', GREYSCALE: 'Greyscale', TWOCOLOUR: 'Two colour'};
     html += slide(community ? 'Community technique and palette' : 'Your technique and palette', 'Flat Carpet combines flat maps with the carpet palette.', `<div class="chart-controls" role="group" aria-label="Select a breakdown"><button type="button" data-breakdown="technique" aria-pressed="true">Technique</button><button type="button" data-breakdown="palette" aria-pressed="false">Palette</button></div><div class="breakdown-panel" data-panel="technique"><h3>Technique</h3>${bars(techniques)}</div><div class="breakdown-panel" data-panel="palette" hidden><h3>Palette</h3>${bars(current.palettes.map(([label, value]) => [paletteLabels[label.toUpperCase()] || pretty(label), value]))}</div>`);
     html += discordSlides(community);
@@ -256,7 +280,7 @@
     html += dropSlide(community);
     html += community ? communityRankingSlides(leaders) : rankingSlide(name);
     html += slide('Mapillion', 'Name a map. Less-reacted posts take you deeper.', '<div id="maplillion"></div>');
-    html += slide(community ? 'Community gallery' : `${name}’s gallery`, 'This gallery has been censored. Write a pretend message to unlock it.', `<div id="gallery-appeal"><div class="censored-gallery" aria-label="Censored gallery: ${n} artworks">${current.works.map(() => '<div class="censored-frame" aria-hidden="true"><img class="censored-icon" src="mapartist-logo.png" alt=""></div>').join('')}</div><div class="gallery-compose" role="region" aria-labelledby="compose-title"><div class="gallery-compose-head" id="compose-title">New E-mail to Hausemaster</div><form id="appeal-form"><div class="gallery-compose-row">To <strong>Hausemaster</strong></div><div class="gallery-compose-row">Subject <strong>Please uncensor my gallery</strong></div><label for="message" class="visually-hidden">Your message</label><textarea id="message" rows="3" maxlength="200" placeholder="Write your message..." required></textarea><p class="gallery-compose-help">This message is just for fun. Nothing is sent or saved.</p><p id="send-error" class="gallery-compose-error" role="alert"></p><div class="gallery-compose-footer"><button id="send" class="gallery-compose-send" type="submit">Send</button><span id="message-count" class="gallery-compose-count" aria-live="polite">0 / 100</span></div></form></div></div><div id="gallery-unlocked" hidden><div id="gallery" class="gallery" aria-label="${community ? 'Community' : esc(name)}’s MapArt"></div><button id="more" class="secondary" type="button">Show more</button></div><div id="gallery-veil" class="gallery-veil" role="status" aria-live="polite" hidden><p>ONE ETERNITY LATER...</p></div><div id="gallery-confetti" class="gallery-confetti" aria-hidden="true"></div>`);
+    html += slide(community ? 'Community gallery' : `${name}’s gallery`, 'This gallery has been censored. Write a pretend message to unlock it.', `<div id="gallery-appeal"><div class="censored-gallery" tabindex="0" aria-label="Censored gallery: ${n} artworks">${current.works.map(() => '<div class="censored-frame" aria-hidden="true"><img class="censored-icon" src="mapartist-logo.png" alt=""></div>').join('')}</div><div class="gallery-compose" role="region" aria-labelledby="compose-title"><div class="gallery-compose-head" id="compose-title">New E-mail to Hausemaster</div><form id="appeal-form"><div class="gallery-compose-row">To <strong>Hausemaster</strong></div><div class="gallery-compose-row">Subject <strong>Please uncensor my gallery</strong></div><label for="message" class="visually-hidden">Your message</label><textarea id="message" rows="3" maxlength="200" placeholder="Write your message..." required></textarea><p class="gallery-compose-help">This message is just for fun. Nothing is sent or saved.</p><p id="send-error" class="gallery-compose-error" role="alert"></p><div class="gallery-compose-footer"><button id="send" class="gallery-compose-send" type="submit">Send</button><span id="message-count" class="gallery-compose-count" aria-live="polite">0 / 100</span></div></form></div></div><div id="gallery-unlocked" hidden><div id="gallery" class="gallery" aria-label="${community ? 'Community' : esc(name)}’s MapArt"></div><button id="more" class="secondary" type="button">Show more</button></div><div id="gallery-veil" class="gallery-veil" role="status" aria-live="polite" hidden><p>ONE ETERNITY LATER...</p></div><div id="gallery-confetti" class="gallery-confetti" aria-hidden="true"></div>`);
     html += slide(community ? 'The community’s MapArt network' : 'Your MapArt network', community ? 'Explore the community’s maps.' : 'Explore your maps and collaborators.', '<div id="art-network" class="art-network"></div>');
     html += slide(community ? 'Share the community’s year' : `Share ${name}’s year`, community ? 'Share the community Wrapped.' : 'Share this artist profile.', '<div id="share-panel"></div>', 'story-share-page');
     const repository = repositoryURL();
@@ -304,7 +328,7 @@
         document.body.classList.remove('queue-active');
         document.querySelector('main').inert = false;
         $('start').hidden = false;
-        $('artist-search').focus({preventScroll: true});
+        $('start').focus({preventScroll: true});
       }
     };
     const loadingTimer = setInterval(update, 50);
@@ -330,7 +354,7 @@
     document.querySelector('main').inert = true;
     document.body.classList.add('queue-active');
     $('queue').hidden = false;
-    $('queue-agreed').focus({preventScroll: true});
+    $('queue').focus({preventScroll: true});
     queueTimer = setInterval(() => {
       position--;
       update();
@@ -369,9 +393,9 @@
   $('artist').addEventListener('click', () => selectArtist(true));
   $('show').addEventListener('click', () => { if ($('scope-community').checked) build(null); else if ($('artist').value) build($('artist').value); });
   $('queue-agreed').addEventListener('click', finishQueue);
-  $('queue-no').addEventListener('click', () => {
+  $('queue-no').addEventListener('click', event => {
     $('queue-no').hidden = true;
-    $('queue-agreed').focus({preventScroll: true});
+    (event.detail === 0 ? $('queue-agreed') : $('queue')).focus({preventScroll: true});
     if (motion.matches) $('queue-agreed').classList.add('queue-attention');
     else $('queue-attack').hidden = false;
   });
@@ -381,7 +405,7 @@
       if (!$('queue-chat').hidden) $('queue-agreed').classList.add('queue-attention');
     }
   });
-  $('change').addEventListener('click', () => { if (network) { network.destroy(); network = null; } if (city) { city.destroy(); city = null; } if (game) { game.destroy(); game = null; } galleryState = null; current = null; $('wrapped').hidden = true; $('change').hidden = true; $('story-share').hidden = true; $('start').hidden = false; ($('scope-community').checked ? $('show') : $('artist-search')).focus(); });
+  $('change').addEventListener('click', () => { if (network) { network.destroy(); network = null; } if (city) { city.destroy(); city = null; } if (game) { game.destroy(); game = null; } galleryState = null; current = null; $('wrapped').hidden = true; $('change').hidden = true; $('story-share').hidden = true; $('start').hidden = false; $('start').focus({preventScroll: true}); });
   $('previous').addEventListener('click', () => showSlide(index - 1));
   $('next').addEventListener('click', () => showSlide(index + 1));
   $('progress').addEventListener('click', event => { const button = event.target.closest('[data-slide]'); if (button) showSlide(Number(button.dataset.slide)); });
@@ -426,8 +450,12 @@
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); showSlide(index + (event.key === 'ArrowRight' ? 1 : -1)); }
   });
   let touch = null;
-  $('report').addEventListener('touchstart', event => { if (event.touches.length === 1 && !event.target.closest('.gallery-compose, .art-network, .maplillion, select, button')) touch = {x: event.touches[0].clientX, y: event.touches[0].clientY}; }, {passive:true});
-  $('report').addEventListener('touchend', event => { if (!touch || !event.changedTouches.length) return; const dx = event.changedTouches[0].clientX - touch.x, dy = event.changedTouches[0].clientY - touch.y; touch = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) showSlide(index + (dx < 0 ? 1 : -1)); }, {passive:true});
+  $('report').addEventListener('touchstart', event => {
+    touch = event.touches.length === 1 && !event.target.closest('.gallery-compose, .art-network, .mapartist-city, .maplillion, .heat-scroll, .drop-artworks, .gem-artworks, select, button')
+      ? {x: event.touches[0].clientX, y: event.touches[0].clientY} : null;
+  }, {passive:true});
+  $('report').addEventListener('touchend', event => { if (!touch || event.touches.length || !event.changedTouches.length) { touch = null; return; } const dx = event.changedTouches[0].clientX - touch.x, dy = event.changedTouches[0].clientY - touch.y; touch = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) showSlide(index + (dx < 0 ? 1 : -1)); }, {passive:true});
+  $('report').addEventListener('touchcancel', () => { touch = null; }, {passive:true});
   try {
     if (typeof window.MAPART_DEFAULT_CSV !== 'string') throw new Error('The archive data is missing.');
     rows = data.parseCSV(window.MAPART_DEFAULT_CSV);

@@ -248,8 +248,8 @@
         if (destroyed || current !== generation) return;
         boundary = data.geometry; center = data.center; area = nextArea; grid = nextGrid;
         const comparison = compare(blocks, area); target = Math.min(comparison?.km2 || 0, area);
-        result.textContent = comparison ? (comparison.percent > 0 && comparison.percent < 0.01 ? '<0.01%' : `${number.format(comparison.percent)}%`) : 'Not available';
-        detail.textContent = comparison ? `${comparison.km2 > 0 && comparison.km2 < 0.01 ? '<0.01' : number.format(comparison.km2)} km² of approximately ${number.format(area)} km²` : 'Map image dimensions are unavailable.';
+        result.textContent = comparison ? (comparison.percent > 0 && comparison.percent < 0.01 ? '<0.01%' : `${comparison.percent ? '≈ ' : ''}${number.format(comparison.percent)}%`) : 'Not available';
+        detail.textContent = comparison ? `Combined map area as a share of ${city.name} · ${comparison.km2 > 0 && comparison.km2 < 0.01 ? '<0.01' : number.format(comparison.km2)} km² of approximately ${number.format(area)} km²` : 'Map dimensions are unavailable.';
         boundaryNote.textContent = [data.fallbackLabel ? `Comparison uses ${data.fallbackLabel}.` : '', nextGrid.limited ? target >= area ? 'Distant areas are highlighted; squares show the centre.' : 'Squares show only the area near the centre.' : ''].filter(Boolean).join(' ');
         boundaryNote.hidden = !boundaryNote.textContent;
         sourceDetail.textContent = data.source || '';
@@ -325,7 +325,7 @@
       if (root.classList.contains('city-expanded')) exitExpanded();
       else if (document.fullscreenElement === root) document.exitFullscreen?.();
     }, options);
-    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel']) root.addEventListener(type, event => event.stopPropagation(), options);
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'wheel']) root.addEventListener(type, event => event.stopPropagation(), options);
     const instance = {
       show() { if (destroyed) return; shown = true; if (!map) initMap(); else { map.resize(); installLayers(); } },
       finish() {

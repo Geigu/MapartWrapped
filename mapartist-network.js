@@ -212,7 +212,8 @@
       if (root.classList.contains('art-network-expanded')) {
         root.classList.remove('art-network-expanded');
       } else if (document.fullscreenElement === root) {
-        await document.exitFullscreen();
+        try { await document.exitFullscreen(); }
+        catch { details.textContent = 'Could not exit fullscreen. Use your browser controls.'; }
       } else if (document.fullscreenEnabled && root.requestFullscreen) {
         try { await root.requestFullscreen(); }
         catch { root.classList.add('art-network-expanded'); }

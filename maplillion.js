@@ -218,6 +218,7 @@
     shell.innerHTML = `<div class="ml-world"></div>
       <div class="maplillion-hud">
         <div class="maplillion-top"><p class="maplillion-progress"></p><span class="maplillion-timer" role="timer" aria-label="Time remaining">25s</span><button type="button" class="maplillion-fullscreen">Fullscreen</button></div>
+        <p class="maplillion-fullscreen-status" role="status" hidden></p>
         <div class="maplillion-brand"><h2>Mapillion</h2><p class="maplillion-splash">Render by P529 <img src="assets/emoji/658738551944380441.png" alt=":mapart_soul:"></p></div>
         <h2 class="maplillion-prompt" hidden></h2>
         <div class="maplillion-bottom">
@@ -229,9 +230,9 @@
         <button type="button" class="maplillion-sound" aria-pressed="true" aria-label="Turn game sound off">Sound on</button>
         <div class="maplillion-info">
           <button type="button" class="maplillion-info-button" aria-label="About the game" aria-expanded="false" aria-controls="maplillion-info-body">i</button>
-          <div id="maplillion-info-body" class="maplillion-info-body" hidden><p>Fewer reactions among matching posts with known counts mean a deeper descent. Equal counts share a rank; titles in multiple posts use their average rank. Missing or uniform counts have no rarity estimate.</p><p>Drag to pan, scroll to zoom, and double-click to reset the camera.</p><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></div>
+          <div id="maplillion-info-body" class="maplillion-info-body" hidden><p>Fewer reactions among matching posts with known counts mean a deeper descent. Equal counts share a rank; titles in multiple posts use their average rank. Missing or uniform counts have no rarity estimate.</p><p>Drag to pan, use the zoom buttons or scroll to zoom, and double-click to reset the camera.</p><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></div>
         </div>
-        <section class="maplillion-final" hidden aria-label="Mapillion results"><div class="maplillion-final-inner">
+        <section class="maplillion-final" hidden aria-label="Mapillion results"><button type="button" class="maplillion-final-fullscreen" hidden>Exit fullscreen</button><div class="maplillion-final-inner">
           <h2>Mapillion</h2><p class="maplillion-final-depth"></p>
           <p class="maplillion-final-fastest"></p><p class="maplillion-final-best"></p>
           <label>Share your result<textarea class="maplillion-share-text" readonly rows="4"></textarea></label>
@@ -391,14 +392,34 @@
       $('.maplillion-final').hidden = true;
       world.setDepth(0); showRound();
     }
+    function syncViewport() {
+      const viewport = window.visualViewport;
+      if (viewport && (document.fullscreenElement === shell || shell.classList.contains('maplillion-expanded'))) {
+        shell.style.top = `${viewport.offsetTop}px`;
+        shell.style.height = `${viewport.height}px`;
+      } else {
+        shell.style.removeProperty('top');
+        shell.style.removeProperty('height');
+      }
+    }
     function syncFullscreen() {
       const expanded = document.fullscreenElement === shell || shell.classList.contains('maplillion-expanded');
+      syncViewport();
       full.textContent = expanded ? 'Exit fullscreen' : 'Fullscreen';
       full.setAttribute('aria-pressed', String(expanded));
+      $('.maplillion-final-fullscreen').hidden = !expanded;
     }
     async function toggleFullscreen() {
-      if (document.fullscreenElement === shell) await document.exitFullscreen();
-      else if (shell.classList.contains('maplillion-expanded')) shell.classList.remove('maplillion-expanded');
+      const status = $('.maplillion-fullscreen-status');
+      status.hidden = true;
+      if (document.fullscreenElement === shell) {
+        try { await document.exitFullscreen(); }
+        catch {
+          status.textContent = 'Could not exit fullscreen. Use your browser controls.';
+          status.hidden = false;
+          $('.maplillion-copy-status').textContent = status.textContent;
+        }
+      } else if (shell.classList.contains('maplillion-expanded')) shell.classList.remove('maplillion-expanded');
       else {
         try { if (!shell.requestFullscreen) throw new Error('Unavailable'); await shell.requestFullscreen(); }
         catch { if (!destroyed) shell.classList.add('maplillion-expanded'); }
@@ -445,6 +466,7 @@
     $('.maplillion-skip').addEventListener('click', skip);
     next.addEventListener('click', showRound);
     full.addEventListener('click', toggleFullscreen);
+    $('.maplillion-final-fullscreen').addEventListener('click', toggleFullscreen);
     $('.maplillion-sound').addEventListener('click', event => {
       const enabled = event.currentTarget.getAttribute('aria-pressed') !== 'true';
       event.currentTarget.setAttribute('aria-pressed', String(enabled));
@@ -460,6 +482,8 @@
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('fullscreenchange', syncFullscreen);
     document.addEventListener('visibilitychange', syncTimer);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
     const depthObserver = new MutationObserver(records => {
       if (records.some(record => record.attributeName === 'data-depth-blocks')) progress();
       if (records.some(record => record.attributeName === 'data-ready')) syncTimer();
@@ -496,6 +520,8 @@
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('fullscreenchange', syncFullscreen);
       document.removeEventListener('visibilitychange', syncTimer);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('scroll', syncViewport);
       shell.remove();
     }};
   }

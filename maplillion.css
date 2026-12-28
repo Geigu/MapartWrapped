@@ -9,6 +9,7 @@
 .maplillion-timer[data-urgent="true"]{color:#ff8c83;box-shadow:inset 0 0 0 2px #df5a50;animation:maplillion-warning .8s ease-in-out infinite alternate}
 @keyframes maplillion-warning{to{color:#fff;background:#8e2424}}
 .maplillion-fullscreen{margin-left:auto}
+.maplillion-fullscreen-status{margin:6px 0 0;padding:6px 10px;background:#171717e8;color:#fff;font-size:12px}
 .maplillion .maplillion-prompt{max-width:min(600px,94%);margin:clamp(6px,1.5vh,14px) 0 0;padding:8px 14px;background:#171717dc;box-shadow:inset 0 0 0 2px #8b8b8b;text-align:center;color:#fff;font-size:clamp(16px,1.5vw,23px);line-height:1.2;letter-spacing:normal;overflow-wrap:anywhere}
 .maplillion::after{content:"";position:absolute;inset:0;z-index:7;pointer-events:none;box-shadow:inset 0 0 0 3px var(--zone),inset 0 0 80px 12px var(--zone);opacity:0;transition:opacity .4s}
 .maplillion[data-zone]::after{opacity:.65}
@@ -23,6 +24,8 @@
 .maplillion .maplillion-start{display:block;width:min(250px,100%);margin:auto;border-color:#f3de9c #8c682c #8c682c #f3de9c;background:#c09a48;color:#111;text-shadow:none}
 .maplillion-final{position:absolute;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:16px;background:#080808;pointer-events:auto;text-align:center}
 .maplillion-final-inner{width:min(560px,100%);margin:auto}
+.maplillion .maplillion-final-fullscreen{position:absolute;top:12px;right:12px}
+.maplillion-final:has(.maplillion-final-fullscreen:not([hidden])){padding-top:68px}
 .maplillion .maplillion-final h2{margin:0;color:#fff;font-size:clamp(32px,5vw,52px);line-height:1.1}
 .maplillion-final-depth{margin:8px 0;color:#e6c875;font-size:clamp(26px,4vw,40px);font-weight:700}
 .maplillion-final-fastest,.maplillion-final-best{margin:6px 0;color:#eee;font-size:clamp(13px,1.3vw,16px);line-height:1.4;overflow-wrap:anywhere}
@@ -57,6 +60,6 @@
 .maplillion:fullscreen,.maplillion.maplillion-expanded{position:fixed;inset:0;z-index:2000;width:100%;height:100%;min-height:0}
 .maplillion:fullscreen .maplillion-hud,.maplillion-expanded .maplillion-hud{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 @media(max-width:600px){.maplillion{height:clamp(480px,65svh,600px)}.maplillion-hud{padding:10px 10px 48px}.maplillion .maplillion-prompt{max-width:100%;margin-top:8px;font-size:16px}.maplillion-progress,.maplillion-timer{padding:8px;font-size:11px}.maplillion button{padding:8px 10px}.maplillion .maplillion-info-button{padding:0}}
-@media(max-height:560px){.maplillion:fullscreen .maplillion-hud,.maplillion-expanded .maplillion-hud{overflow:auto}.maplillion .maplillion-prompt{margin-top:5px;padding:5px 10px;font-size:16px}.maplillion-result{margin-bottom:4px;padding:4px 8px}.maplillion input{padding:6px}}
+@media(max-height:560px){.maplillion-hud{overflow:auto}.maplillion-top,.maplillion-prompt,.maplillion-bottom,.maplillion-brand{flex-shrink:0}.maplillion .maplillion-prompt{margin-top:5px;padding:5px 10px;font-size:16px}.maplillion-result{margin-bottom:4px;padding:4px 8px}.maplillion input{padding:6px}}
 @media(max-height:560px){.maplillion-brand{margin-top:3px}.maplillion .maplillion-brand h2{font-size:20px}.maplillion-splash{font-size:10px}.maplillion-final{place-items:start center;padding:16px}}
 @media(prefers-reduced-motion:reduce){.maplillion-timer[data-urgent="true"]{animation:none}.maplillion::after{transition:none}}
