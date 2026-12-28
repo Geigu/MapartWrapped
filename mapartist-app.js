@@ -313,6 +313,7 @@
       if (position === 0) finishQueue();
     }, 5000);
   }
+  $('scope-artist').addEventListener('change', updateArtistSelection);
   $('scope-community').addEventListener('change', updateArtistSelection);
   $('artist-search').addEventListener('input', event => populate(event.target.value));
   $('artist').addEventListener('change', updateArtistSelection);
