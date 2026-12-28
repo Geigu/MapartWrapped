@@ -147,6 +147,9 @@
     root.dataset.cityId = berlin;
     root.classList.add('mapartist-city');
     root.innerHTML = `<div class="city-head"><div><span class="city-label">AREA COMPARISON</span><label class="city-select-label">Capital <select class="city-select" aria-label="Select capital" disabled></select></label><h3></h3></div><div class="city-result" aria-live="polite"><strong></strong><span></span></div></div><div class="city-map"><div class="city-map-view" aria-label="Interactive globe"></div><div class="city-controls" aria-label="Map controls"><button type="button" data-action="in" aria-label="Zoom in">+</button><button type="button" data-action="out" aria-label="Zoom out">−</button><button type="button" data-action="city">City</button><button type="button" data-action="globe">Globe</button><button type="button" data-action="fullscreen" aria-label="Toggle fullscreen">⛶</button></div><div class="city-status" role="status">Globe loads when this slide is shown.</div><button class="city-retry" type="button" hidden>Retry</button></div><p class="city-note">Each square represents one map’s area. Locations are illustrative; the city fills once even above 100%.</p><details class="city-note"><summary>Data sources</summary><p>Boundaries © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Capitals: <a href="https://github.com/mledoze/countries">World countries</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>), supplemented from <a href="https://en.wikipedia.org/wiki/List_of_countries_with_multiple_capitals">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</p></details>`;
+    const exitButton = document.createElement('button');
+    exitButton.type = 'button'; exitButton.className = 'city-exit'; exitButton.textContent = '← Back to Wrapped';
+    root.prepend(exitButton);
     const view = root.querySelector('.city-map-view'), shell = root.querySelector('.city-map');
     const status = root.querySelector('.city-status'), retry = root.querySelector('.city-retry');
     const result = root.querySelector('.city-result strong'), detail = root.querySelector('.city-result span');
@@ -159,7 +162,7 @@
     shell.appendChild(attribution);
     const hint = document.createElement('div');
     hint.className = 'city-escape-hint'; hint.hidden = true;
-    hint.innerHTML = 'Press Esc to return <button type="button" aria-label="Dismiss fullscreen hint">×</button>';
+    hint.innerHTML = 'Use Back to Wrapped to return <button type="button" aria-label="Dismiss fullscreen hint">×</button>';
     shell.appendChild(hint);
     hint.querySelector('button').addEventListener('click', () => { hint.hidden = true; }, options);
     const boundaryNote = document.createElement('p');
@@ -178,6 +181,11 @@
     function enterExpanded() {
       root.classList.add('city-expanded'); map?.resize();
     }
+    function leaveFullscreen() {
+      if (document.fullscreenElement === root) document.exitFullscreen?.();
+      else exitExpanded();
+    }
+    exitButton.addEventListener('click', leaveFullscreen, options);
     function enterFullscreen() {
       const sequence = ++fullscreenSequence;
       clearTimeout(hintTimer); hint.hidden = true;
@@ -299,8 +307,7 @@
       const action = event.target.closest('button')?.dataset.action;
       if (!action) return;
       if (action === 'fullscreen') {
-        if (document.fullscreenElement === root) document.exitFullscreen?.();
-        else if (root.classList.contains('city-expanded')) exitExpanded();
+        if (document.fullscreenElement === root || root.classList.contains('city-expanded')) leaveFullscreen();
         else enterFullscreen();
         return;
       }
