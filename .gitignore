@@ -1,0 +1,13 @@
+/archive-bot/mapartist-archive-token.sh
+/archive-bot/*.sqlite3*
+/share_data/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+*.log
+*.sqlite*
+*.db
+*.db-*
+/censorship-simulator.html
+/gallery-appeal-test.html

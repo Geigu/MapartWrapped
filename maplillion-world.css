@@ -1,0 +1,9 @@
+.ml-world{position:absolute;inset:0;overflow:hidden;isolation:isolate;pointer-events:none;background:#0c0b13}
+.ml-world-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:auto;touch-action:none;cursor:grab}
+.ml-world-canvas.dragging{cursor:grabbing}
+.ml-world-loading{position:absolute;left:16px;bottom:50px;z-index:1;color:#fff;background:#111d;padding:8px;font:14px sans-serif}
+.ml-world-loading[hidden],.ml-world-trail[hidden]{display:none}
+.ml-world-trail{position:absolute;top:45%;left:50%;width:0;height:0;pointer-events:none}
+.ml-world-trail span{position:absolute;bottom:0;left:0;width:var(--size);height:var(--size);background:#f2d486;box-shadow:0 0 6px #edb951;opacity:0;animation:ml-spark 2.4s ease-out var(--delay) infinite}
+@keyframes ml-spark{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--x),calc(-1 * var(--rise))) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.ml-world-trail span{animation:none;opacity:.65;transform:translate(var(--x),calc(-.5 * var(--rise)))}}

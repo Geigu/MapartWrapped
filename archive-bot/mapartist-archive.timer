@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically synchronise Mapartist archive
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=6h
+Unit=mapartist-archive.service
+
+[Install]
+WantedBy=timers.target
