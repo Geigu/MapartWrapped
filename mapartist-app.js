@@ -10,6 +10,7 @@
   const local = path => typeof path === 'string' && /^assets\/(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./-]+$/.test(path) ? path : '';
   const imagePath = work => local(artworks[data.attachmentKey(work.url)]);
   const stat = (label, value) => `<div class="stat-line"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+  const top = values => values.length ? values.filter(item => item[1] === values[0][1]).map(item => item[0]).join(', ') : 'Not available';
   const count = value => `<span class="count" data-count="${value}">0</span>`;
   const slide = (title, description, content, cls = '') => `<section class="story ${cls}" hidden><h2>${esc(title)}</h2>${description ? `<p class="description">${esc(description)}</p>` : ''}${content}</section>`;
   const chartColours = ['#dfbf73', '#a98d5c', '#716a56', '#b8afa0', '#8b7855', '#575650', '#d2c49c', '#887f6c'];
@@ -29,7 +30,6 @@
     }).join(', ');
     return `<div class="chart-donut" role="img" aria-label="${esc(`${center} ${caption}`)}" style="background:conic-gradient(${stops})"><div class="chart-center"><strong>${esc(center)}</strong><span>${esc(caption)}</span></div></div><div class="chart-legend">${values.map(([label, n], i) => `<div class="chart-row"><i class="chart-swatch" style="--swatch:${chartColours[i % chartColours.length]}" aria-hidden="true"></i><span>${esc(label)}</span><strong>${number(n)}</strong></div>`).join('')}</div>`;
   }
-  const top = values => values.length ? values.filter(item => item[1] === values[0][1]).map(item => item[0]).join(', ') : 'Not available';
   let rows = [], artists = [], snapshot = null, current = null, joined = null, index = 0, gallery = [], galleryShown = 0, galleryState = null, network = null, city = null, game = null, countGeneration = 0;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   if (local(assets.background)) document.body.style.setProperty('--art-background', `url("${local(assets.background)}")`);
@@ -78,20 +78,31 @@
   }
   function rankingSlide(name) {
     const ranks = window.MapartistInsights.rankArtists(rows, joined ? snapshot : null, name);
-    const metrics = [['Archive entries', ranks.entries, 'entry', 'entries'], ["Biggest Map total ID's", ranks.area, 'MapArt ID', 'MapArt IDs'], ['Associated archive posts', ranks.posts, 'post', 'posts'], ['Reactions received', ranks.reactions, 'reaction', 'reactions']];
+    const metrics = [['Archive entries', ranks.entries, 'entry', 'entries'], ["Biggest Map total ID's", ranks.area, 'MapArt ID', 'MapArt IDs'], ['Longest posting streak', ranks.streak, 'day', 'days'], ['Reactions received', ranks.reactions, 'reaction', 'reactions']];
     return slide('Your archive ranks', 'Compared with other artists in the archive. Ties share a rank.', `<div class="rank-grid">${metrics.map(([label, value, singular, plural]) => `<div class="rank-item"><span>${esc(label)}</span><strong>${value ? `#${number(value.rank)}` : '—'}</strong><p>${value ? `${number(value.value)} ${esc(value.value === 1 || value.value === 1n ? singular : plural)}` : 'Not available'}</p></div>`).join('')}</div>`);
   }
-  function communityRankingSlides() {
-    const leaders = window.MapartistInsights.communityLeaders(rows, joined ? snapshot : null);
-    const ranking = (title, description, values, unit) => {
-      if (!values.length) return slide(title, description, '<p class="empty">No data available.</p>');
-      const winningValue = values[0][1], winners = values.filter(([, value]) => value === winningValue);
-      const runners = values.slice(winners.length, winners.length + 5);
-      const standings = runners.length ? `<div class="community-standings">${runners.map(([name, value]) => `<div class="community-standing"><span>#${values.findIndex(([, other]) => other === value) + 1}</span><strong>${esc(name)}</strong><b>${number(value)}</b></div>`).join('')}</div>` : '';
-      return slide(title, description, `<div class="community-winner"><span class="community-winner-rank">#1</span><strong class="community-winner-name">${winners.map(([name]) => esc(name)).join(' · ')}</strong><p class="community-winner-value">${count(winningValue)} <span>${esc(unit)}</span></p></div>${standings}`);
-    };
-    return ranking('Most maparts', 'Archive entries credited to each artist.', leaders.entries, 'maparts')
-      + ranking('Most reactions received', 'Reactions on linked posts. Collaborations count for each credited artist.', leaders.reactions, 'reactions');
+  function hiddenGemSlide() {
+    const posts = window.MapartistInsights.leastReactedPosts(joined?.posts || []);
+    const content = posts.length ? `<button id="reveal-gem" class="reveal-action" type="button">Reveal your hidden gem</button><div id="hidden-gem" tabindex="-1" hidden><div aria-live="polite" aria-atomic="true">${posts.map((post, i) => {
+      const link = /^\d+$/.test(post.guild_id) && /^\d+$/.test(post.channel_id) && /^\d+$/.test(post.id) ? `<a href="https://discord.com/channels/${post.guild_id}/${post.channel_id}/${post.id}" target="_blank" rel="noopener noreferrer">View post on Discord</a>` : '<p class="hint">Discord link unavailable.</p>';
+      return `<section class="gem-post" data-gem-post${i ? ' hidden' : ''}><div class="gem-facts"><p class="insight-number">${number(post.totalReactions)}</p><p class="hero-caption">${post.totalReactions === 1 ? 'reaction' : 'reactions'}</p><p>${esc(new Date(post.sent_at).toISOString().slice(0, 10))}</p>${link}</div><div class="gem-artworks">${post.works.map(work => `<figure>${picture(work)}<figcaption>${esc(work.name)}</figcaption></figure>`).join('')}</div></section>`;
+    }).join('')}${posts.length > 1 ? `<p id="gem-position">1 / ${number(posts.length)}</p>` : ''}</div>${posts.length > 1 ? '<div class="gem-controls" role="group" aria-label="Navigate tied posts"><button type="button" class="secondary" data-gem-step="-1">Previous post</button><button type="button" class="secondary" data-gem-step="1">Next post</button></div>' : ''}</div>` : `<p class="empty">${joined ? 'No posts could be linked to this artist.' : 'Discord post data is unavailable.'}</p>`;
+    const metrics = stat('Average size', current.average === null ? 'Not available' : `${number(current.average)} maps`)
+      + stat('Median size', current.median === null ? 'Not available' : `${number(current.median)} maps`)
+      + stat('Most common format', top(current.formats));
+    return slide('Your hidden gem', posts.length > 1 ? 'Your linked posts with the fewest reactions.' : 'Your linked post with the fewest reactions.', `<div class="gem-overview"><div class="gem-feature">${content}</div><div class="gem-stats">${metrics}</div></div>`);
+  }
+  function communityLeaderboard(title, description, values, unit) {
+    if (!values.length) return slide(title, description, '<p class="empty">No data available.</p>');
+    const winningValue = values[0][1], winners = values.filter(([, value]) => value === winningValue);
+    const runners = values.slice(winners.length, winners.length + 5);
+    const standings = runners.length ? `<div class="community-standings">${runners.map(([name, value]) => `<div class="community-standing"><span>#${values.findIndex(([, other]) => other === value) + 1}</span><strong>${esc(name)}</strong><b>${number(value)}</b></div>`).join('')}</div>` : '';
+    const label = winningValue === 1 || winningValue === 1n ? unit : `${unit}s`;
+    return slide(title, description, `<div class="community-winner"><span class="community-winner-rank">#1</span><strong class="community-winner-name">${winners.map(([name]) => esc(name)).join(' · ')}</strong><p class="community-winner-value">${count(winningValue)} <span>${esc(label)}</span></p></div>${standings}`, unit === 'day' ? 'story-streak' : '');
+  }
+  function communityRankingSlides(leaders) {
+    return communityLeaderboard('Most maparts', 'Archive entries credited to each artist.', leaders.entries, 'mapart')
+      + communityLeaderboard('Most reactions received', 'Reactions on linked posts. Collaborations count for each credited artist.', leaders.reactions, 'reaction');
   }
   function postMoment(post, label) {
     const work = post.works.find(item => imagePath(item)) || post.works[0];
@@ -212,8 +223,8 @@
     if (game) { game.destroy(); game = null; }
     current = data.summarize(rows, name);
     try { joined = snapshot ? data.joinArchive(rows, snapshot, name) : null; } catch { joined = null; }
+    const leaders = community ? window.MapartistInsights.communityLeaders(rows, joined ? snapshot : null) : null;
     const n = current.works.length, collaborative = n - current.solo;
-    const biggest = current.biggest.length ? current.biggest.map(work => `${work.name} (${work.width} × ${work.height})`).join('; ') : 'No sizes available';
     const technique = new Map();
     current.works.forEach(work => {
       const type = String(work.type).toUpperCase(), palette = String(work.palette).toUpperCase();
@@ -229,7 +240,7 @@
     let html = slide(community ? 'The community’s year in maps' : `${name}’s year in maps`, community ? 'A year in the MapArt Archive.' : 'Your year in the MapArt Archive.', `<div class="year-overview"><div class="year-lead"><p class="hero-number">${count(n)}</p><p class="hero-caption">archive entries</p></div><div class="year-secondary"><span>Total Map IDs</span><strong>${total}</strong><p>Sum of map sizes (width × height), not a count of unique IDs.${current.sized.length < n ? ` ${number(n - current.sized.length)} entries without usable sizes are excluded.` : ''}</p></div></div>`);
     html += slide('Total blocks placed', community ? 'An estimate based on the community’s map dimensions.' : 'An estimate based on your map dimensions.', `<p class="insight-number blocks-number">${blocks === null ? 'Unavailable' : count(blocks)}</p><p class="hero-caption">estimated blocks</p><p class="blocks-note">1 map = 128 × 128 = 16,384 blocks.${current.sized.length < n ? ` ${number(n - current.sized.length)} entries without usable sizes are excluded.` : ''}</p>`);
     html += slide(community ? 'The community, city-sized' : 'Your maps, city-sized', 'Compare the estimated map area with a capital city.', '<div id="city-comparison"></div>');
-    html += slide('The big picture', 'A map’s size is its width multiplied by its height.', `<div class="size-overview"><div class="size-feature"><h3>Largest work</h3><button id="reveal-largest" class="secondary reveal-action" type="button">${community ? 'Reveal the biggest map' : 'Reveal your biggest map'}</button><div id="largest-work" hidden><p>${esc(biggest)}</p><div class="size-artworks">${current.biggest.filter(work => imagePath(work)).map(work => `<figure>${picture(work)}${current.biggest.length > 1 ? `<figcaption>${esc(work.name)}</figcaption>` : ''}</figure>`).join('')}</div></div></div><div class="size-metrics">${stat('Average size', current.average === null ? 'Not available' : `${number(current.average)} maps`)}${stat('Median size', current.median === null ? 'Not available' : `${number(current.median)} maps`)}${stat('Most common format', top(current.formats))}</div></div>`);
+    html += community ? communityLeaderboard('Longest posting streak', 'Consecutive days with linked archive posts. Ties share a rank.', leaders.streaks, 'day') : hiddenGemSlide();
     html += slide(community ? 'Community formats' : 'Your formats', 'Sizes and orientations by archive entry.', `<div class="chart-layout"><div class="chart-formats"><h3>Formats</h3>${bars(current.formats)}</div><div class="chart-shapes"><h3>Orientation</h3>${donut(current.shapes, number(current.sized.length), 'maps')}</div></div>`);
     html += slide(community ? 'Best MapArt duos' : 'Best MapArt buddy', community ? 'The pairs with the most shared entries. Equal counts share a rank.' : 'Your most frequent collaborators. Equal counts share a rank.', podium(current.partners, community));
     html += slide('Solo or together?', 'Each entry is counted once, regardless of team size.', `<div class="collab-layout">${donut([['Solo entries', current.solo], ['Collaborative entries', collaborative]], n ? `${number(collaborative / n * 100)}%` : '0%', 'collaboration rate')}<div class="collab-metrics">${stat(community ? 'Collaboration pairs' : 'Different collaborators', number(current.partners.length))}${stat('Largest team', n ? `${number(current.largestTeam)} ${current.largestTeam === 1 ? 'artist' : 'artists'}` : 'Not available')}</div></div>`);
@@ -238,7 +249,7 @@
     html += discordSlides(community);
     html += comboSlide(community);
     html += dropSlide(community);
-    html += community ? communityRankingSlides() : rankingSlide(name);
+    html += community ? communityRankingSlides(leaders) : rankingSlide(name);
     html += slide('Maplillion', 'Name a map. Less-reacted posts take you deeper.', '<div id="maplillion"></div>');
     html += slide(community ? 'Community gallery' : `${name}’s gallery`, 'This gallery has been censored. Write a pretend message to unlock it.', `<div id="gallery-appeal"><div class="censored-gallery" aria-label="Censored gallery: ${n} artworks">${current.works.map(() => '<div class="censored-frame" aria-hidden="true"><img class="censored-icon" src="mapartist-logo.png" alt=""></div>').join('')}</div><div class="gallery-compose" role="region" aria-labelledby="compose-title"><div class="gallery-compose-head" id="compose-title">New E-mail to Hausemaster</div><form id="appeal-form"><div class="gallery-compose-row">To <strong>Hausemaster</strong></div><div class="gallery-compose-row">Subject <strong>Please uncensor my gallery</strong></div><label for="message" class="visually-hidden">Your message</label><textarea id="message" rows="3" maxlength="200" placeholder="Write your message..." required></textarea><p class="gallery-compose-help">This message is just for fun. Nothing is sent or saved.</p><p id="send-error" class="gallery-compose-error" role="alert"></p><div class="gallery-compose-footer"><button id="send" class="gallery-compose-send" type="submit">Send</button><span id="message-count" class="gallery-compose-count" aria-live="polite">0 / 100</span></div></form></div></div><div id="gallery-unlocked" hidden><div id="gallery" class="gallery" aria-label="${community ? 'Community' : esc(name)}’s MapArt"></div><button id="more" class="secondary" type="button">Show more</button></div><div id="gallery-veil" class="gallery-veil" role="status" aria-live="polite" hidden><p>ONE ETERNITY LATER...</p></div><div id="gallery-confetti" class="gallery-confetti" aria-hidden="true"></div>`);
     html += slide(community ? 'The community’s MapArt network' : 'Your MapArt network', community ? 'Explore the community’s maps.' : 'Explore your maps and collaborators.', '<div id="art-network" class="art-network"></div>');
@@ -335,7 +346,20 @@
     }
     if (event.target.id === 'more') renderGallery();
     if (event.target.id === 'reveal') { event.target.hidden = true; $('winner').hidden = false; }
-    if (event.target.id === 'reveal-largest') { event.target.hidden = true; $('largest-work').hidden = false; }
+    if (event.target.id === 'reveal-gem') {
+      event.target.hidden = true;
+      $('hidden-gem').hidden = false;
+      $('hidden-gem').focus();
+    }
+    const gemStep = event.target.closest('[data-gem-step]');
+    if (gemStep) {
+      const posts = [...$('hidden-gem').querySelectorAll('[data-gem-post]')];
+      const currentPost = posts.findIndex(post => !post.hidden);
+      const nextPost = (currentPost + Number(gemStep.dataset.gemStep) + posts.length) % posts.length;
+      posts[currentPost].hidden = true;
+      posts[nextPost].hidden = false;
+      $('gem-position').textContent = `${number(nextPost + 1)} / ${number(posts.length)}`;
+    }
   });
   $('report').addEventListener('input', event => {
     if (event.target.id !== 'message') return;

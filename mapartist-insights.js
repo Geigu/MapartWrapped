@@ -44,6 +44,35 @@
     return {drops, excluded};
   }
 
+  function leastReactedPosts(posts) {
+    const seen = new Set();
+    let minimum = Infinity, result = [];
+    for (const post of posts) {
+      if (!post.works || !post.works.length || !Number.isInteger(post.totalReactions) || post.totalReactions < 0) continue;
+      const id = post.id == null ? post : post.id;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (post.totalReactions < minimum) { minimum = post.totalReactions; result = []; }
+      if (post.totalReactions === minimum) result.push(post);
+    }
+    return result.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  }
+
+  function longestStreak(record) {
+    const days = new Set();
+    for (const post of record.posts.values()) {
+      const time = Date.parse(post.sent_at);
+      if (Number.isFinite(time)) days.add(Math.floor(time / 86400000));
+    }
+    let best = 0, current = 0, previous;
+    for (const day of [...days].sort((a, b) => a - b)) {
+      current = day === previous + 1 ? current + 1 : 1;
+      best = Math.max(best, current);
+      previous = day;
+    }
+    return best;
+  }
+
   function collectArtists(rows, snapshot) {
     const artists = new Map(), index = new Map();
     if (snapshot) for (const post of snapshot.posts) {
@@ -88,32 +117,38 @@
       for (const other of values.values()) if (other > value) greater++;
       return {rank: greater + 1, value: displayNumber(value), total: values.size};
     };
-    const entries = new Map(), area = new Map(), posts = new Map(), reactions = new Map();
+    const entries = new Map(), area = new Map(), streak = new Map(), reactions = new Map();
     for (const [key, record] of artists) {
       entries.set(key, record.entries);
       if (record.area !== null) area.set(key, record.area);
       if (snapshot && record.posts.size) {
-        posts.set(key, record.posts.size);
+        const days = longestStreak(record);
+        if (days) streak.set(key, days);
         reactions.set(key, reactionTotal(record));
       }
     }
-    return {entries: target ? rank(entries) : null, area: rank(area), posts: rank(posts), reactions: rank(reactions)};
+    return {entries: target ? rank(entries) : null, area: rank(area), streak: rank(streak), reactions: rank(reactions)};
   }
 
   function communityLeaders(rows, snapshot) {
-    const entries = [], reactions = [];
+    const entries = [], reactions = [], streaks = [];
     for (const [key, record] of collectArtists(rows, snapshot)) {
       if (!key) continue;
       entries.push([record.name, record.entries]);
-      if (snapshot && record.posts.size) reactions.push([record.name, displayNumber(reactionTotal(record))]);
+      if (snapshot && record.posts.size) {
+        reactions.push([record.name, displayNumber(reactionTotal(record))]);
+        const days = longestStreak(record);
+        if (days) streaks.push([record.name, days]);
+      }
     }
     const sort = (a, b) => a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] > b[1] ? -1 : 1;
     entries.sort(sort);
     reactions.sort(sort);
-    return {entries, reactions};
+    streaks.sort(sort);
+    return {entries, reactions, streaks};
   }
 
-  const api = {reactionCombos, biggestDrops, rankArtists, communityLeaders};
+  const api = {reactionCombos, biggestDrops, leastReactedPosts, rankArtists, communityLeaders};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapartistInsights = api;
 })(globalThis);
