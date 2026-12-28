@@ -3,6 +3,12 @@
 
   const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
   const slug = value => clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'story';
+  const scope = value => {
+    const encoded = Array.from(value.trim().toLowerCase(), char =>
+      /^[a-z0-9_-]$/.test(char) ? char : `~${char.codePointAt(0).toString(16)}~`).join('');
+    return /^(?:community|con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(encoded)
+      ? `~${encoded.codePointAt(0).toString(16)}~${encoded.slice(1)}` : encoded;
+  };
   const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 
   async function copy(text) {
@@ -25,9 +31,9 @@
     if (!panel) throw new Error('Share panel not found.');
     const hosted = location.protocol === 'http:' || location.protocol === 'https:';
     const title = artist === null ? 'Community' : artist;
-    const scope = artist === null ? 'community' : `a-${btoa(Array.from(new TextEncoder().encode(artist.trim().toLowerCase()), byte => String.fromCharCode(byte)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-    const base = new URL(`previews/${scope}/`, location.href);
-    const profile = new URL('profile.html', base).href;
+    const artistScope = artist === null ? 'community' : scope(artist);
+    const profile = new URL(`p/${artistScope}`, location.href).href;
+    const base = new URL(`s/${artistScope}/`, location.href);
     const embed = `<iframe src="${escapeHTML(profile)}" title="${escapeHTML(`${title} — Mapartist Wrapped`)}" width="100%" height="800" loading="lazy"></iframe>`;
     panel.replaceChildren();
     const status = document.createElement('p');
@@ -91,7 +97,7 @@
           const cityElement = slide.querySelector('#city-comparison');
           const city = cityElement?.dataset.cityId || '';
           if (city && !/^[a-zA-Z0-9_-]{1,80}$/.test(city)) throw new Error('The selected city cannot be shared.');
-          const sharedUrl = new URL(`${slug(title)}.html`, base);
+          const sharedUrl = new URL(slug(title), base);
           if (city) sharedUrl.searchParams.set('city', city);
           try { await copy(sharedUrl.href); }
           catch {
@@ -112,5 +118,5 @@
     }
   }
 
-  window.MapartistShare = {mount, slug};
+  window.MapartistShare = {mount, slug, scope};
 })();
