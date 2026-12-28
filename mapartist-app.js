@@ -279,6 +279,7 @@
     clearInterval(queueTimer);
     $('queue-position').hidden = true;
     $('queue-chat').hidden = true;
+    $('queue-attack').hidden = true;
     $('queue-loading-title').textContent = 'Loading Mapart Wrapped of 2026';
     $('queue-loading').hidden = false;
     $('queue').setAttribute('aria-labelledby', 'queue-loading-title');
@@ -305,6 +306,8 @@
   function enterQueue() {
     $('queue-position').hidden = false;
     $('queue-chat').hidden = false;
+    $('queue-no').hidden = false;
+    $('queue-attack').hidden = true;
     $('queue-loading').hidden = true;
     $('queue').setAttribute('aria-labelledby', 'queue-position');
     $('queue').setAttribute('aria-describedby', 'queue-prompt');
@@ -332,7 +335,14 @@
   $('artist').addEventListener('change', updateArtistSelection);
   $('show').addEventListener('click', () => { if ($('scope-community').checked) build(null); else if ($('artist').value) build($('artist').value); });
   $('queue-agreed').addEventListener('click', finishQueue);
-  $('queue-no').addEventListener('click', finishQueue);
+  $('queue-no').addEventListener('click', () => {
+    $('queue-no').hidden = true;
+    $('queue-agreed').focus({preventScroll: true});
+    if (!motion.matches) $('queue-attack').hidden = false;
+  });
+  $('queue-attack').addEventListener('animationend', event => {
+    if (event.target === $('queue-attack')) $('queue-attack').hidden = true;
+  });
   $('change').addEventListener('click', () => { if (network) { network.destroy(); network = null; } if (city) { city.destroy(); city = null; } if (game) { game.destroy(); game = null; } galleryState = null; current = null; $('wrapped').hidden = true; $('change').hidden = true; $('story-share').hidden = true; $('start').hidden = false; ($('scope-community').checked ? $('show') : $('artist-search')).focus(); });
   $('previous').addEventListener('click', () => showSlide(index - 1));
   $('next').addEventListener('click', () => showSlide(index + 1));
