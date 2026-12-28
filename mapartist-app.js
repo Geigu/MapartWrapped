@@ -34,19 +34,24 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   if (local(assets.background)) document.body.style.setProperty('--art-background', `url("${local(assets.background)}")`);
 
+  function showArtistOptions(visible) {
+    $('artist').hidden = !visible;
+    $('artist-search').setAttribute('aria-expanded', String(visible));
+  }
   function populate(query = '') {
     const matches = artists.filter(name => name.toLowerCase().includes(query.trim().toLowerCase()));
     $('artist').replaceChildren(...matches.map(name => new Option(name, name)));
     if (!matches.length) $('artist').append(new Option('No matching artists', ''));
     $('artist').size = Math.min(6, Math.max(2, matches.length));
-    $('artist').selectedIndex = matches.length === 1 ? 0 : -1;
+    $('artist').selectedIndex = matches.findIndex(name => data.artistKey(name) === data.artistKey(query));
+    showArtistOptions(document.activeElement === $('artist-search') && ($('artist').selectedIndex < 0 || matches.length > 1));
     updateArtistSelection();
   }
   function updateArtistSelection() {
     const community = $('scope-community').checked, name = $('artist').value;
     $('artist-fields').hidden = community;
     $('show').disabled = !community && !name;
-    $('show').textContent = community ? 'See Community Wrapped' : 'See Wrapped';
+    $('show').textContent = community ? 'See Community Wrapped' : name ? `See ${name}’s Wrapped` : 'See Wrapped';
     $('start').querySelector('h1').textContent = community ? 'The community’s year in map art.' : name ? `${name}’s year in map art.` : 'A year in map art.';
   }
   function picture(work, className = '') {
@@ -250,7 +255,7 @@
     html += comboSlide(community);
     html += dropSlide(community);
     html += community ? communityRankingSlides(leaders) : rankingSlide(name);
-    html += slide('Maplillion', 'Name a map. Less-reacted posts take you deeper.', '<div id="maplillion"></div>');
+    html += slide('Mapillion', 'Name a map. Less-reacted posts take you deeper.', '<div id="maplillion"></div>');
     html += slide(community ? 'Community gallery' : `${name}’s gallery`, 'This gallery has been censored. Write a pretend message to unlock it.', `<div id="gallery-appeal"><div class="censored-gallery" aria-label="Censored gallery: ${n} artworks">${current.works.map(() => '<div class="censored-frame" aria-hidden="true"><img class="censored-icon" src="mapartist-logo.png" alt=""></div>').join('')}</div><div class="gallery-compose" role="region" aria-labelledby="compose-title"><div class="gallery-compose-head" id="compose-title">New E-mail to Hausemaster</div><form id="appeal-form"><div class="gallery-compose-row">To <strong>Hausemaster</strong></div><div class="gallery-compose-row">Subject <strong>Please uncensor my gallery</strong></div><label for="message" class="visually-hidden">Your message</label><textarea id="message" rows="3" maxlength="200" placeholder="Write your message..." required></textarea><p class="gallery-compose-help">This message is just for fun. Nothing is sent or saved.</p><p id="send-error" class="gallery-compose-error" role="alert"></p><div class="gallery-compose-footer"><button id="send" class="gallery-compose-send" type="submit">Send</button><span id="message-count" class="gallery-compose-count" aria-live="polite">0 / 100</span></div></form></div></div><div id="gallery-unlocked" hidden><div id="gallery" class="gallery" aria-label="${community ? 'Community' : esc(name)}’s MapArt"></div><button id="more" class="secondary" type="button">Show more</button></div><div id="gallery-veil" class="gallery-veil" role="status" aria-live="polite" hidden><p>ONE ETERNITY LATER...</p></div><div id="gallery-confetti" class="gallery-confetti" aria-hidden="true"></div>`);
     html += slide(community ? 'The community’s MapArt network' : 'Your MapArt network', community ? 'Explore the community’s maps.' : 'Explore your maps and collaborators.', '<div id="art-network" class="art-network"></div>');
     html += slide(community ? 'Share the community’s year' : `Share ${name}’s year`, community ? 'Share the community Wrapped.' : 'Share this artist profile.', '<div id="share-panel"></div>', 'story-share-page');
@@ -268,7 +273,8 @@
     $('progress').innerHTML = slides.map((item, i) => `<button type="button" aria-label="Go to story ${i + 1}: ${esc(item.querySelector('h2').textContent)}" data-slide="${i}"></button>`).join('');
     $('change').textContent = community ? 'Change view' : 'Change artist';
     $('start').hidden = true; $('wrapped').hidden = false; $('change').hidden = false; $('story-share').hidden = false;
-    const requestedStory = new URLSearchParams(location.search).get('story');
+    const requested = new URLSearchParams(location.search).get('story');
+    const requestedStory = requested === 'maplillion' ? 'mapillion' : requested;
     const storyIndex = requestedStory && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedStory)
       ? slides.findIndex(item => window.MapartistShare.slug(item.querySelector('h2').textContent) === requestedStory) : -1;
     showSlide(storyIndex < 0 ? 0 : storyIndex);
@@ -334,12 +340,33 @@
   $('scope-artist').addEventListener('change', updateArtistSelection);
   $('scope-community').addEventListener('change', updateArtistSelection);
   $('artist-search').addEventListener('input', event => populate(event.target.value));
-  const selectArtist = () => {
-    if ($('artist').value) $('artist-search').value = $('artist').value;
+  $('artist-search').addEventListener('focus', () => { if (!$('artist').value) showArtistOptions(true); });
+  $('artist-search').addEventListener('keydown', event => {
+    if (event.key === 'Escape') showArtistOptions(false);
+    if (event.key === 'ArrowDown' && !$('artist').hidden && $('artist').options[0]?.value) {
+      event.preventDefault();
+      if ($('artist').selectedIndex < 0) {
+        $('artist').selectedIndex = 0;
+        selectArtist(false);
+      }
+      $('artist').focus();
+    }
+  });
+  let artistKeyboard = false;
+  const selectArtist = close => {
+    if (!$('artist').value) return;
+    $('artist-search').value = $('artist').value;
     updateArtistSelection();
+    if (close) { showArtistOptions(false); $('show').focus({preventScroll: true}); }
   };
-  $('artist').addEventListener('change', selectArtist);
-  $('artist').addEventListener('click', selectArtist);
+  $('artist').addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); selectArtist(true); }
+    else if (event.key === 'Escape') { $('artist-search').focus({preventScroll: true}); showArtistOptions(false); }
+    else if (['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) artistKeyboard = true;
+  });
+  $('artist').addEventListener('keyup', () => { artistKeyboard = false; });
+  $('artist').addEventListener('change', () => selectArtist(!artistKeyboard));
+  $('artist').addEventListener('click', () => selectArtist(true));
   $('show').addEventListener('click', () => { if ($('scope-community').checked) build(null); else if ($('artist').value) build($('artist').value); });
   $('queue-agreed').addEventListener('click', finishQueue);
   $('queue-no').addEventListener('click', () => {

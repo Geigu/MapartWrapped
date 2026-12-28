@@ -206,7 +206,7 @@
     const squares = ['⬜', '🟦', '🟥', '🟧'];
     const results = game.history.map(turn => turn.status === 'correct' && turn.item.category
       ? squares[categories.indexOf(turn.item.category)] : '⬛').join('');
-    return `Maplillion\n${depthBlocks(game.depth)} blocks\n${results}\n${url}`;
+    return `Mapillion\n${depthBlocks(game.depth)} blocks\n${results}\n${url}`;
   }
 
   function mount({root, artist, posts, rows, snapshot}) {
@@ -214,11 +214,11 @@
     let game = createGame(questions), destroyed = false, generation = 0;
     const shell = document.createElement('section');
     shell.className = 'maplillion';
-    shell.setAttribute('aria-label', 'Maplillion game');
+    shell.setAttribute('aria-label', 'Mapillion game');
     shell.innerHTML = `<div class="ml-world"></div>
       <div class="maplillion-hud">
         <div class="maplillion-top"><p class="maplillion-progress"></p><span class="maplillion-timer" role="timer" aria-label="Time remaining">25s</span><button type="button" class="maplillion-fullscreen">Fullscreen</button></div>
-        <div class="maplillion-brand"><h2>Maplillion</h2><p class="maplillion-splash">Render by P529 <img src="assets/emoji/658738551944380441.png" alt=":mapart_soul:"></p></div>
+        <div class="maplillion-brand"><h2>Mapillion</h2><p class="maplillion-splash">Render by P529 <img src="assets/emoji/658738551944380441.png" alt=":mapart_soul:"></p></div>
         <h2 class="maplillion-prompt" hidden></h2>
         <div class="maplillion-bottom">
           <div class="maplillion-result" role="status" aria-live="polite"></div>
@@ -231,8 +231,8 @@
           <button type="button" class="maplillion-info-button" aria-label="About the game" aria-expanded="false" aria-controls="maplillion-info-body">i</button>
           <div id="maplillion-info-body" class="maplillion-info-body" hidden><p>Fewer reactions among matching posts with known counts mean a deeper descent. Equal counts share a rank; titles in multiple posts use their average rank. Missing or uniform counts have no rarity estimate.</p><p>Drag to pan, scroll to zoom, and double-click to reset the camera.</p><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></div>
         </div>
-        <section class="maplillion-final" hidden aria-label="Maplillion results"><div class="maplillion-final-inner">
-          <h2>Maplillion</h2><p class="maplillion-final-depth"></p>
+        <section class="maplillion-final" hidden aria-label="Mapillion results"><div class="maplillion-final-inner">
+          <h2>Mapillion</h2><p class="maplillion-final-depth"></p>
           <p class="maplillion-final-fastest"></p><p class="maplillion-final-best"></p>
           <label>Share your result<textarea class="maplillion-share-text" readonly rows="4"></textarea></label>
           <div class="maplillion-final-actions"><button type="button" class="maplillion-copy">Copy result</button><button type="button" class="maplillion-replay">Play again</button></div>
@@ -473,7 +473,7 @@
     syncFullscreen(); progress(); syncTimer();
     if (!questions.length) {
       form.hidden = true;
-      $('.maplillion-prompt').textContent = 'Maplillion unavailable';
+      $('.maplillion-prompt').textContent = 'Mapillion unavailable';
       $('.maplillion-start').hidden = true;
       $('.maplillion-prompt').hidden = false;
       message('Not enough archive data', 'Twelve different answerable questions could not be built from the matched archive.');

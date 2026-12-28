@@ -327,7 +327,7 @@
     }, options);
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel']) root.addEventListener(type, event => event.stopPropagation(), options);
     const instance = {
-      show() { if (destroyed) return; if (!shown) enterFullscreen(); shown = true; if (!map) initMap(); else { map.resize(); installLayers(); } },
+      show() { if (destroyed) return; shown = true; if (!map) initMap(); else { map.resize(); installLayers(); } },
       finish() {
         shown = false; exitExpanded();
         if (document.fullscreenElement === root) document.exitFullscreen?.();
