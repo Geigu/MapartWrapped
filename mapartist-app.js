@@ -334,7 +334,12 @@
   $('scope-artist').addEventListener('change', updateArtistSelection);
   $('scope-community').addEventListener('change', updateArtistSelection);
   $('artist-search').addEventListener('input', event => populate(event.target.value));
-  $('artist').addEventListener('change', updateArtistSelection);
+  const selectArtist = () => {
+    if ($('artist').value) $('artist-search').value = $('artist').value;
+    updateArtistSelection();
+  };
+  $('artist').addEventListener('change', selectArtist);
+  $('artist').addEventListener('click', selectArtist);
   $('show').addEventListener('click', () => { if ($('scope-community').checked) build(null); else if ($('artist').value) build($('artist').value); });
   $('queue-agreed').addEventListener('click', finishQueue);
   $('queue-no').addEventListener('click', () => {
