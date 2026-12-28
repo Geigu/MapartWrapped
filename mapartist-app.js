@@ -11,7 +11,7 @@
   const imagePath = work => local(artworks[data.attachmentKey(work.url)]);
   const stat = (label, value) => `<div class="stat-line"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
   const count = value => `<span class="count" data-count="${value}">0</span>`;
-  const slide = (title, description, content, cls = '') => `<section class="story ${cls}" hidden><h2>${esc(title)}</h2><p class="description">${esc(description)}</p>${content}</section>`;
+  const slide = (title, description, content, cls = '') => `<section class="story ${cls}" hidden><h2>${esc(title)}</h2>${description ? `<p class="description">${esc(description)}</p>` : ''}${content}</section>`;
   const chartColours = ['#dfbf73', '#a98d5c', '#716a56', '#b8afa0', '#8b7855', '#575650', '#d2c49c', '#887f6c'];
   function bars(values) {
     if (!values.length) return '<p class="empty">No data available.</p>';
@@ -81,14 +81,17 @@
     const metrics = [['Archive entries', ranks.entries, 'entry', 'entries'], ["Biggest Map total ID's", ranks.area, 'MapArt ID', 'MapArt IDs'], ['Associated archive posts', ranks.posts, 'post', 'posts'], ['Reactions received', ranks.reactions, 'reaction', 'reactions']];
     return slide('Your archive ranks', 'Compared with other artists in the archive. Ties share a rank.', `<div class="rank-grid">${metrics.map(([label, value, singular, plural]) => `<div class="rank-item"><span>${esc(label)}</span><strong>${value ? `#${number(value.rank)}` : '—'}</strong><p>${value ? `${number(value.value)} ${esc(value.value === 1 || value.value === 1n ? singular : plural)}` : 'Not available'}</p></div>`).join('')}</div>`);
   }
-  function communityRankingSlide() {
-    const names = new Map(artists.map(name => [data.artistKey(name), name])), totals = new Map();
-    for (const work of rows) {
-      for (const key of new Set(work.artists.map(data.artistKey))) totals.set(key, (totals.get(key) || 0) + 1);
-    }
-    const leaders = [...totals].map(([key, total]) => [names.get(key), total])
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    return slide('Community leaderboard', 'Artists with the most archive entries.', bars(leaders));
+  function communityRankingSlides() {
+    const leaders = window.MapartistInsights.communityLeaders(rows, joined ? snapshot : null);
+    const ranking = (title, description, values, unit) => {
+      if (!values.length) return slide(title, description, '<p class="empty">No data available.</p>');
+      const winningValue = values[0][1], winners = values.filter(([, value]) => value === winningValue);
+      const runners = values.slice(winners.length, winners.length + 5);
+      const standings = runners.length ? `<div class="community-standings">${runners.map(([name, value]) => `<div class="community-standing"><span>#${values.findIndex(([, other]) => other === value) + 1}</span><strong>${esc(name)}</strong><b>${number(value)}</b></div>`).join('')}</div>` : '';
+      return slide(title, description, `<div class="community-winner"><span class="community-winner-rank">#1</span><strong class="community-winner-name">${winners.map(([name]) => esc(name)).join(' · ')}</strong><p class="community-winner-value">${count(winningValue)} <span>${esc(unit)}</span></p></div>${standings}`);
+    };
+    return ranking('Most maparts', 'Archive entries credited to each artist.', leaders.entries, 'maparts')
+      + ranking('Most reactions received', 'Reactions on linked posts. Collaborations count for each credited artist.', leaders.reactions, 'reactions');
   }
   function postMoment(post, label) {
     const work = post.works.find(item => imagePath(item)) || post.works[0];
@@ -105,7 +108,7 @@
     if (!joined.posts.length) return result + slide('Reactions received', 'From linked archive posts.', '<p class="empty">No linked posts are available for reaction statistics.</p>');
     const posts = [...joined.posts].sort((a, b) => Date.parse(a.sent_at) - Date.parse(b.sent_at) || a.id.localeCompare(b.id));
     const first = posts[0], last = posts[posts.length - 1];
-    result += slide('First and last', community ? 'The first and last archive posts.' : 'Your first and last linked posts.', postMoment(first, community ? 'First archive post' : 'First map posted') + postMoment(last, community ? 'Last archive post' : 'Last map posted'), 'story-moments');
+    result += slide('First and last', community ? '' : 'Your first and last linked posts.', postMoment(first, community ? 'First archive post' : 'First map posted') + postMoment(last, community ? 'Last archive post' : 'Last map posted'), 'story-moments');
     const most = joined.emojis.length ? joined.emojis.filter(item => item.count === joined.emojis[0].count) : [];
     const highest = joined.topPosts.length ? joined.topPosts[0].totalReactions : 0;
     const topPosts = joined.topPosts.filter(post => post.totalReactions === highest);
@@ -235,7 +238,7 @@
     html += discordSlides(community);
     html += comboSlide(community);
     html += dropSlide(community);
-    html += community ? communityRankingSlide() : rankingSlide(name);
+    html += community ? communityRankingSlides() : rankingSlide(name);
     html += slide('Maplillion', 'Name a map. Less-reacted posts take you deeper.', '<div id="maplillion"></div>');
     html += slide(community ? 'Community gallery' : `${name}’s gallery`, 'This gallery has been censored. Write a pretend message to unlock it.', `<div id="gallery-appeal"><div class="censored-gallery" aria-label="Censored gallery: ${n} artworks">${current.works.map(() => '<div class="censored-frame" aria-hidden="true"><img class="censored-icon" src="mapartist-logo.png" alt=""></div>').join('')}</div><div class="gallery-compose" role="region" aria-labelledby="compose-title"><div class="gallery-compose-head" id="compose-title">New E-mail to Hausemaster</div><form id="appeal-form"><div class="gallery-compose-row">To <strong>Hausemaster</strong></div><div class="gallery-compose-row">Subject <strong>Please uncensor my gallery</strong></div><label for="message" class="visually-hidden">Your message</label><textarea id="message" rows="3" maxlength="200" placeholder="Write your message..." required></textarea><p class="gallery-compose-help">This message is just for fun. Nothing is sent or saved.</p><p id="send-error" class="gallery-compose-error" role="alert"></p><div class="gallery-compose-footer"><button id="send" class="gallery-compose-send" type="submit">Send</button><span id="message-count" class="gallery-compose-count" aria-live="polite">0 / 100</span></div></form></div></div><div id="gallery-unlocked" hidden><div id="gallery" class="gallery" aria-label="${community ? 'Community' : esc(name)}’s MapArt"></div><button id="more" class="secondary" type="button">Show more</button></div><div id="gallery-veil" class="gallery-veil" role="status" aria-live="polite" hidden><p>ONE ETERNITY LATER...</p></div><div id="gallery-confetti" class="gallery-confetti" aria-hidden="true"></div>`);
     html += slide(community ? 'The community’s MapArt network' : 'Your MapArt network', community ? 'Explore the community’s maps.' : 'Explore your maps and collaborators.', '<div id="art-network" class="art-network"></div>');

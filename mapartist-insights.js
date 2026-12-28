@@ -44,7 +44,7 @@
     return {drops, excluded};
   }
 
-  function rankArtists(rows, snapshot, artist) {
+  function collectArtists(rows, snapshot) {
     const artists = new Map(), index = new Map();
     if (snapshot) for (const post of snapshot.posts) {
       for (const attachment of post.attachments) {
@@ -56,14 +56,30 @@
       const size = areaOf(row);
       const candidates = snapshot && index.get(data.attachmentKey(row.url));
       const post = candidates && candidates.size === 1 ? candidates.values().next().value : null;
-      for (const key of new Set(row.artists.map(data.artistKey))) {
-        if (!artists.has(key)) artists.set(key, {entries: 0, area: null, posts: new Map()});
+      const names = new Map();
+      for (const name of row.artists) {
+        const key = data.artistKey(name);
+        if (!names.has(key)) names.set(key, name);
+      }
+      for (const [key, name] of names) {
+        if (!artists.has(key)) artists.set(key, {name, entries: 0, area: null, posts: new Map()});
         const record = artists.get(key);
         record.entries++;
         if (size !== null) record.area = (record.area === null ? 0n : record.area) + size;
         if (post) record.posts.set(post.id, post);
       }
     }
+    return artists;
+  }
+
+  function reactionTotal(record) {
+    let total = 0n;
+    for (const post of record.posts.values()) for (const reaction of post.reactions) total += BigInt(reaction.count);
+    return total;
+  }
+
+  function rankArtists(rows, snapshot, artist) {
+    const artists = collectArtists(rows, snapshot);
     const target = artists.get(data.artistKey(artist));
     const rank = values => {
       const value = values.get(data.artistKey(artist));
@@ -78,15 +94,26 @@
       if (record.area !== null) area.set(key, record.area);
       if (snapshot && record.posts.size) {
         posts.set(key, record.posts.size);
-        let total = 0n;
-        for (const post of record.posts.values()) for (const reaction of post.reactions) total += BigInt(reaction.count);
-        reactions.set(key, total);
+        reactions.set(key, reactionTotal(record));
       }
     }
     return {entries: target ? rank(entries) : null, area: rank(area), posts: rank(posts), reactions: rank(reactions)};
   }
 
-  const api = {reactionCombos, biggestDrops, rankArtists};
+  function communityLeaders(rows, snapshot) {
+    const entries = [], reactions = [];
+    for (const [key, record] of collectArtists(rows, snapshot)) {
+      if (!key) continue;
+      entries.push([record.name, record.entries]);
+      if (snapshot && record.posts.size) reactions.push([record.name, displayNumber(reactionTotal(record))]);
+    }
+    const sort = (a, b) => a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] > b[1] ? -1 : 1;
+    entries.sort(sort);
+    reactions.sort(sort);
+    return {entries, reactions};
+  }
+
+  const api = {reactionCombos, biggestDrops, rankArtists, communityLeaders};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapartistInsights = api;
 })(globalThis);

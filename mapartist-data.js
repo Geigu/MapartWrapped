@@ -37,6 +37,21 @@
         const nested = parseRows(values[0], true);
         if (nested.length === 1 && nested[0].length >= required.length) values = nested[0];
       }
+      if (header.length === required.length && required.every((key, i) => header[i] === key) &&
+          values.length > required.length && !/^\d+$/.test(values[2].trim())) {
+        const candidates = [values.length - 5, values.length - 6].filter(i =>
+          i >= 3 && values[i - 1].trim() &&
+          /^\d+$/.test(values[i].trim()) && Number.isSafeInteger(Number(values[i])) && Number(values[i]) > 0 &&
+          /^\d+$/.test(values[i + 1].trim()) && Number.isSafeInteger(Number(values[i + 1])) && Number(values[i + 1]) > 0 &&
+          ['FLAT', 'STAIRCASED', 'DUALLAYERED', 'SEMISTAIRCASED', 'UNKNOWN'].includes(values[i + 2].trim()) &&
+          ['CARPETONLY', 'FULLCOLOUR', 'GREYSCALE', 'TWOCOLOUR', 'UNKNOWN'].includes(values[i + 3].trim()) &&
+          (!values[i + 4].trim() || /^https?:\/\//i.test(values[i + 4].trim())) &&
+          (i + 5 === values.length || /^\d+$/.test(values[i + 5].trim())));
+        if (candidates.length === 1) {
+          const i = candidates[0];
+          values = [values.slice(0, i - 1).join(','), ...values.slice(i - 1)];
+        }
+      }
       const get = key => (values[indexes[key]] || '').trim();
       const width = Number(get('width')), height = Number(get('height'));
       return {

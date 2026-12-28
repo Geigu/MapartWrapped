@@ -1,3 +1,0 @@
-.item-frame{width:min(100%,300px);aspect-ratio:1;padding:7%;background:#796943;box-shadow:inset 0 0 0 7px #ad9b70,inset 0 0 0 14px #5d4d30,0 0 0 5px #302317;image-rendering:pixelated}
-.item-frame-inner{width:100%;height:100%;display:grid;place-items:center;background:#512d1a;border:11px solid #341d11;box-shadow:inset 0 0 0 6px #64371c}
-.item-frame .item-frame-inner img{display:block;width:78%;height:auto;image-rendering:pixelated;filter:drop-shadow(5px 7px 0 #29190e)}

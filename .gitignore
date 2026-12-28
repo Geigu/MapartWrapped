@@ -1,5 +1,10 @@
-/archive-bot/mapartist-archive-token.sh
-/archive-bot/*.sqlite3*
+/archive-bot/
+/scripts/
+/*.test.cjs
+/messages.html
+/messages.js
+/item-frame.css
+/assets/messages.txt
 /share_data/
 .env
 .env.*

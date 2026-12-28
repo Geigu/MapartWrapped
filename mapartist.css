@@ -181,6 +181,7 @@ body:has(#wrapped:not([hidden])):before{background:linear-gradient(rgba(9,10,10,
 .size-metrics .stat-line{align-items:baseline;padding:16px 0}
 .size-metrics .stat-line strong{font-size:clamp(20px,2.3vw,30px);line-height:1.2}
 .story-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-top:clamp(20px,3vh,30px)}
+.story-moments>h2,.story-moments>.description{grid-column:1/-1}
 .story-moments .moment{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:0;padding-top:14px;border-top:3px solid var(--gold)}
 .story-moments .moment>div{min-width:0}
 .story-moments .moment img{width:100%;height:clamp(150px,22vh,220px);max-height:none;object-fit:contain;object-position:left center}
@@ -264,6 +265,7 @@ body:has(#wrapped:not([hidden])):before{background:linear-gradient(rgba(9,10,10,
 .rank-item>span{color:var(--muted);font-size:17px}
 .rank-item>strong{display:block;color:#f4eddd;font-size:clamp(38px,5vw,64px);line-height:1.15;font-variant-numeric:tabular-nums}
 .rank-item p{margin:5px 0;color:var(--muted);font-size:15px}
+.community-winner{margin:clamp(22px,4vh,40px) 0;min-width:0}.community-winner-rank{display:block;color:var(--gold);font-size:clamp(24px,3vw,40px);font-weight:700;line-height:1}.community-winner-name{display:block;margin-top:10px;color:#f4eddd;font-size:clamp(36px,6vw,72px);line-height:1.1;overflow-wrap:anywhere}.community-winner-value{margin:12px 0 0;color:var(--gold);font-size:clamp(32px,4vw,52px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.community-winner-value span:not(.count){color:var(--muted);font-size:.42em;font-weight:400}.community-standings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.community-standing{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule);font-size:clamp(15px,1.4vw,19px)}.community-standing>span{color:var(--gold)}.community-standing>strong{min-width:0;overflow-wrap:anywhere}.community-standing>b{font-variant-numeric:tabular-nums}@media(max-width:520px){.community-standings{grid-template-columns:1fr}.community-standing{padding:8px 0}.community-winner{margin:20px 0}}
 @media(max-width:520px){.insight-number{font-size:64px}.rank-grid{gap:18px 20px;margin:20px 0}.rank-item>strong{font-size:36px}.rank-item>span{font-size:15px}.rank-item p{font-size:13px}.drop-artworks{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.drop-artworks img{height:140px}.combo-list{grid-template-columns:1fr;margin-top:18px}.combo-pair{padding:14px 4px}.combo-symbol{font-size:36px}.combo-name{font-size:14px}}
 .monthly-bars{gap:clamp(5px,.8vw,12px)}
 .monthly-value,.monthly-label{font-size:clamp(12px,1.1vw,14px)}
